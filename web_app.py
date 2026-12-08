@@ -1,0 +1,55 @@
+"""Tampilan web chatbot GlucoAgent (FastAPI).
+
+Jalankan:  uvicorn web_app:app --reload
+Buka    :  http://127.0.0.1:8000
+"""
+import uuid
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+try:
+    from langgraph.checkpoint.memory import InMemorySaver as Memori
+except ImportError:
+    from langgraph.checkpoint.memory import MemorySaver as Memori
+
+from chat_graph import buat_graf_chat
+from chat_nodes import _teks
+from llm import llm_aktif
+
+app = FastAPI(title="GlucoAgent Chatbot")
+graf_web = buat_graf_chat(checkpointer=Memori())   # memori percakapan per sesi
+HALAMAN = Path(__file__).parent / "static" / "index.html"
+
+
+class Pesan(BaseModel):
+    pesan: str
+    sesi_id: str | None = None
+
+
+@app.get("/")
+def beranda():
+    return FileResponse(HALAMAN)
+
+
+@app.get("/api/status")
+def status():
+    return {"ok": True, "llm_aktif": llm_aktif()}
+
+
+@app.post("/api/chat")
+def chat(data: Pesan):
+    sesi = data.sesi_id or str(uuid.uuid4())
+    keluaran = graf_web.invoke(
+        {"messages": [{"role": "user", "content": data.pesan.strip()[:2000]}]},
+        config={"configurable": {"thread_id": sesi}},
+    )
+    hasil = keluaran.get("hasil_skrining") or {}
+    return {
+        "sesi_id": sesi,
+        "balasan": _teks(keluaran["messages"][-1]),
+        "maksud": keluaran.get("maksud"),
+        "tingkat_risiko": hasil.get("tingkat_risiko") if keluaran.get("maksud") == "skrining" else None,
+    }

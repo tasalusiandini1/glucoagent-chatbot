@@ -1,0 +1,9 @@
+{
+  "dependencies": ["./"],
+  "graphs": {
+    "pasien": "./graph.py:graf",
+    "semua_pasien": "./graph.py:graf_semua",
+    "chatbot": "./chat_graph.py:graf_chat"
+  },
+  "env": ".env"
+}
