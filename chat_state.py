@@ -11,3 +11,6 @@ class StatusChat(TypedDict, total=False):
     data_kurang: list[str]      # data wajib yang belum disebutkan pengguna
     hasil_skrining: dict        # ringkasan hasil Graph pasien (Agen 1-6)
     sumber: list[str]           # judul dokumen yang dipakai Agen 9 (RAG)
+    status_solusi: str
+    saran_lanjutan: list[str]
+    nomor_tiket: str

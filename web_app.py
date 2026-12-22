@@ -42,14 +42,21 @@ def status():
 @app.post("/api/chat")
 def chat(data: Pesan):
     sesi = data.sesi_id or str(uuid.uuid4())
+    teks_user = data.pesan.strip()[:2000]
     keluaran = graf_web.invoke(
-        {"messages": [{"role": "user", "content": data.pesan.strip()[:2000]}]},
+        {
+            "messages": [{"role": "user", "content": teks_user}],
+            "pesan": teks_user,
+        },
         config={"configurable": {"thread_id": sesi}},
     )
     hasil = keluaran.get("hasil_skrining") or {}
+    balasan_akhir = keluaran.get("balasan") or _teks(keluaran["messages"][-1])
     return {
         "sesi_id": sesi,
-        "balasan": _teks(keluaran["messages"][-1]),
+        "balasan": balasan_akhir,
         "maksud": keluaran.get("maksud"),
         "tingkat_risiko": hasil.get("tingkat_risiko") if keluaran.get("maksud") == "skrining" else None,
+        "saran_lanjutan": keluaran.get("saran_lanjutan", []),
+        "status_solusi": keluaran.get("status_solusi", "lanjut"),
     }
