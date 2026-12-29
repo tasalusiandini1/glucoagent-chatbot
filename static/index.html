@@ -203,6 +203,50 @@
       color: var(--hijau);
     }
 
+    /* Tombol simulasi (di luar .saran agar tidak ikut terpasang klik chat biasa) */
+    .simulasi-wrap {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-simulasi {
+      border: 1px solid #FDE68A;
+      background: #FFFBEB;
+      color: #92400E;
+      border-radius: 999px;
+      padding: 6px 13px;
+      cursor: pointer;
+      font-size: clamp(12px, 1.4vw, 13px);
+      font-weight: 600;
+    }
+
+    .btn-simulasi:hover {
+      background: #FEF3C7;
+    }
+
+    .btn-stop-simulasi {
+      border: 1px solid #FECACA;
+      background: #FEF2F2;
+      color: var(--merah);
+      border-radius: 999px;
+      padding: 6px 13px;
+      cursor: pointer;
+      font-size: clamp(12px, 1.4vw, 13px);
+      font-weight: 600;
+    }
+
+    .btn-stop-simulasi:hover:not(:disabled) {
+      background: #FEE2E2;
+    }
+
+    .btn-stop-simulasi:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
     /* AREA CHAT — FULL WIDTH & BISA DI-SCROLL */
     main {
       flex: 1;
@@ -394,8 +438,6 @@
       .sticky-welcome .welcome-card p {
         display: none;
       }
-
-      /* Hemat ruang di layar kecil */
     }
 
     @keyframes fadeIn {
@@ -455,6 +497,10 @@
         <button data-isi="Apa saja gejala diabetes?">Gejala diabetes</button>
         <button data-isi="Bagaimana cara mencegah diabetes?">Cara mencegah</button>
       </div>
+      <div class="simulasi-wrap">
+        <button class="btn-simulasi" id="btnSimulasi" type="button">▶ Jalankan simulasi tanpa batas</button>
+        <button class="btn-stop-simulasi" id="btnStopSimulasi" type="button" disabled>■ Stop simulasi</button>
+      </div>
     </div>
   </section>
 
@@ -473,9 +519,12 @@
 
   <script>
     let sesi = null;
+    let kontrolSimulasi = null;
     const chat = document.getElementById('chat');
     const chatIn = document.getElementById('chatIn');
     const masukan = document.getElementById('masukan');
+    const btnSimulasi = document.getElementById('btnSimulasi');
+    const btnStopSimulasi = document.getElementById('btnStopSimulasi');
 
     fetch('/api/status').then(r => r.json()).then(d => {
       const el = document.getElementById('statusllm');
@@ -583,8 +632,59 @@
       b.addEventListener('click', () => kirim(b.dataset.isi));
     });
     document.getElementById('btnReset').addEventListener('click', () => {
+      if (kontrolSimulasi) kontrolSimulasi.abort();
       sesi = null;
       location.reload();
+    });
+
+    btnStopSimulasi.addEventListener('click', () => {
+      if (kontrolSimulasi) {
+        kontrolSimulasi.abort();
+      }
+    });
+
+    // Simulasi tanpa batas: pertanyaan pasien dan jawaban GlucoAgent muncul satu per satu sampai di-stop
+    btnSimulasi.addEventListener('click', async () => {
+      if (kontrolSimulasi) return;
+      hapusSaranDinamis();
+      tambahPesan('Jalankan simulasi tanpa batas dari dataset.', 'user');
+      kontrolSimulasi = new AbortController();
+      btnSimulasi.disabled = true;
+      btnStopSimulasi.disabled = false;
+
+      try {
+        const r = await fetch('/api/simulasi-stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jumlah: 1000, tanpa_batas: true }),
+          signal: kontrolSimulasi.signal
+        });
+        const pembaca = r.body.getReader();
+        const dekoder = new TextDecoder();
+        let sisa = '';
+        while (true) {
+          const { done, value } = await pembaca.read();
+          if (done) break;
+          sisa += dekoder.decode(value, { stream: true });
+          const baris = sisa.split('\n');
+          sisa = baris.pop();
+          for (const b of baris) {
+            if (!b.trim()) continue;
+            const d = JSON.parse(b);
+            tambahPesan(d.teks, d.tipe === 'pasien' ? 'user' : 'bot');
+          }
+        }
+      } catch (e) {
+        if (e.name === 'AbortError') {
+          tambahPesan('Simulasi dihentikan.', 'bot');
+        } else {
+          tambahPesan('Simulasi gagal dijalankan. Cek terminal untuk detailnya.', 'bot');
+        }
+      } finally {
+        kontrolSimulasi = null;
+        btnSimulasi.disabled = false;
+        btnStopSimulasi.disabled = true;
+      }
     });
   </script>
 </body>
