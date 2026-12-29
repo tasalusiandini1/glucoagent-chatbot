@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 try:
@@ -20,8 +21,13 @@ from chat_nodes import _teks
 from llm import llm_aktif
 
 app = FastAPI(title="GlucoAgent Chatbot")
+
+STATIC_DIR = Path(__file__).parent / "static"
+HALAMAN = STATIC_DIR / "index.html"
+
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
 graf_web = buat_graf_chat(checkpointer=Memori())   # memori percakapan per sesi
-HALAMAN = Path(__file__).parent / "static" / "index.html"
 
 
 class Pesan(BaseModel):
@@ -52,11 +58,17 @@ def chat(data: Pesan):
     )
     hasil = keluaran.get("hasil_skrining") or {}
     balasan_akhir = keluaran.get("balasan") or _teks(keluaran["messages"][-1])
+    maksud = keluaran.get("maksud")
+    tingkat_risiko = (
+        hasil.get("tingkat_risiko")
+        if maksud == "skrining" and isinstance(hasil, dict)
+        else None
+    )
     return {
         "sesi_id": sesi,
         "balasan": balasan_akhir,
-        "maksud": keluaran.get("maksud"),
-        "tingkat_risiko": hasil.get("tingkat_risiko") if keluaran.get("maksud") == "skrining" else None,
+        "maksud": maksud,
+        "tingkat_risiko": tingkat_risiko,
         "saran_lanjutan": keluaran.get("saran_lanjutan", []),
         "status_solusi": keluaran.get("status_solusi", "lanjut"),
     }

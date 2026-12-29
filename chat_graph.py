@@ -1,7 +1,5 @@
 """Graph chatbot GlucoAgent: lapisan percakapan di atas Graph pasien (Agen 1-6)
-dengan Agen 11 (Pengelola Jawaban & Looping Dinamis berbasis LLM) tanpa node Admin.
-Seluruh percakapan selalu looping dengan opsi pertanyaan lanjutan yang bervariasi,
-feedback motivasi, dan keterangan tingkat risiko (RENDAH/SEDANG/TINGGI)."""
+dengan Agen 11 (Pengelola Jawaban & Looping Dinamis berbasis LLM) tanpa node Admin."""
 import json
 import random
 import re
@@ -56,9 +54,9 @@ def _ambil_pesan_user(keadaan: StatusChat) -> str:
 
 
 def _ambil_tingkat_risiko(keadaan: StatusChat) -> str | None:
-    """Ambil tingkat risiko dari hasil skrining pasien.
-    Jika belum ada skrining (user bertanya edukasi/gejala/komplikasi), estimasikan
-    kategori risiko (RENDAH/SEDANG/TINGGI) dari kata kunci klinis."""
+    """Hanya ambil tingkat risiko jika maksud pesan adalah 'skrining'."""
+    if keadaan.get("maksud") != "skrining":
+        return None
     hasil_skrining = keadaan.get("hasil_skrining") or {}
     risiko = (
         keadaan.get("tingkat_risiko")
@@ -68,31 +66,6 @@ def _ambil_tingkat_risiko(keadaan: StatusChat) -> str | None:
         risiko_str = str(risiko).upper().strip()
         if risiko_str in ("RENDAH", "SEDANG", "TINGGI"):
             return risiko_str
-
-    # Estimasi kategori risiko dari pesan user & balasan AI (untuk chat edukasi/gejala)
-    pesan_l = _ambil_pesan_user(keadaan).lower()
-    balasan_l = (keadaan.get("balasan") or "").lower()
-    gabungan = f"{pesan_l} {balasan_l}"
-
-    kata_tinggi = [
-        "luka", "kaki diabetik", "borok", "amputasi", "gagal ginjal",
-        "stroke", "jantung", "retinopati", "kebutaan", "neuropati", "komplikasi",
-        "pingsan", "sesak",
-    ]
-    kata_sedang = [
-        "sering haus", "sering lapar", "buang air kecil", "mudah lelah",
-        "obesitas", "berat badan berlebih", "imt", "hipertensi", "kesemutan",
-    ]
-    kata_rendah = [
-        "cegah", "mencegah", "pola makan", "olahraga", "cerdik", "gaya hidup",
-    ]
-
-    if any(k in gabungan for k in kata_tinggi):
-        return "TINGGI"
-    if any(k in gabungan for k in kata_sedang):
-        return "SEDANG"
-    if any(k in pesan_l for k in kata_rendah):
-        return "RENDAH"
     return None
 
 
@@ -150,9 +123,7 @@ def _buat_opsi_dinamis_llm(
 
 
 def motivasi_node(keadaan: StatusChat) -> dict:
-    """Node khusus feedback hangat & motivasi ketika pengguna bilang sudah paham/terima kasih,
-    tanpa masuk ke RAG dan tetap menjaga looping."""
-    tingkat_risiko = _ambil_tingkat_risiko(keadaan)
+    """Node khusus feedback hangat & motivasi ketika pengguna bilang sudah paham/terima kasih."""
     pilihan_motivasi = [
         (
             "Sama-sama! Senang sekali informasi ini bisa membantu dan terasa jelas 😊\n\n"
@@ -174,7 +145,7 @@ def motivasi_node(keadaan: StatusChat) -> dict:
     return {
         "balasan": random.choice(pilihan_motivasi),
         "status_solusi": "lanjut",
-        "tingkat_risiko": tingkat_risiko,
+        "tingkat_risiko": None,
         "saran_lanjutan": [
             "🔄 Mulai skrining risiko diabetes",
             *kandidat,
@@ -183,13 +154,13 @@ def motivasi_node(keadaan: StatusChat) -> dict:
 
 
 def pengelola_jawaban_node(keadaan: StatusChat) -> dict:
-    """Agen 11 - Mengelola jawaban akhir, menyertakan keterangan risiko (RENDAH/SEDANG/TINGGI),
+    """Agen 11 - Mengelola jawaban akhir, menyertakan keterangan risiko hanya saat skrining,
     dan menjaga percakapan selalu looping dengan 4 opsi pertanyaan lanjutan dinamis via LLM."""
     pesan_user = _ambil_pesan_user(keadaan)
     balasan_sebelumnya = (keadaan.get("balasan") or "").strip()
     tingkat_risiko = _ambil_tingkat_risiko(keadaan)
 
-    # Tambahkan keterangan Risiko RENDAH/SEDANG/TINGGI di awal balasan jika belum ada
+    # Tambahkan keterangan Risiko RENDAH/SEDANG/TINGGI hanya jika maksud == 'skrining'
     if tingkat_risiko and f"risiko {tingkat_risiko.lower()}" not in balasan_sebelumnya.lower():
         label_ikon = {"RENDAH": "🟢", "SEDANG": "🟡", "TINGGI": "🔴"}.get(tingkat_risiko, "")
         header_risiko = f"{label_ikon} Risiko {tingkat_risiko}".strip()
@@ -199,7 +170,6 @@ def pengelola_jawaban_node(keadaan: StatusChat) -> dict:
             else header_risiko
         )
 
-    # Mode looping aktif: 4 opsi dinamis dari LLM + 1 tombol konfirmasi selesai
     ajakan, saran_dinamis = _buat_opsi_dinamis_llm(pesan_user, balasan_sebelumnya, tingkat_risiko)
     saran_final = saran_dinamis + ["✅ Sudah paham, terima kasih"]
 
@@ -237,16 +207,16 @@ def cek_kelengkapan(keadaan: StatusChat):
 
 def buat_graf_chat(checkpointer=None, mode_studio: bool = False):
     alur = StateGraph(StatusChat)
-    alur.add_node("penerima_node", penerima_node)                      # Agen 7 - Penerima Pesan
-    alur.add_node("pengurai_node", pengurai_node)                      # Agen 8 - Pengurai Data
-    alur.add_node("minta_data_node", minta_data_node)                  # Agen 8 - Tanya data yang kurang
-    alur.add_node("skrining_node", skrining_node)                      # Graph pasien (Agen 1-6)
-    alur.add_node("penjelas_node", penjelas_node)                      # Agen 10 - Penyusun Balasan
-    alur.add_node("konsultan_node", konsultan_node)                    # Agen 9 - Konsultan RAG
+    alur.add_node("penerima_node", penerima_node)
+    alur.add_node("pengurai_node", pengurai_node)
+    alur.add_node("minta_data_node", minta_data_node)
+    alur.add_node("skrining_node", skrining_node)
+    alur.add_node("penjelas_node", penjelas_node)
+    alur.add_node("konsultan_node", konsultan_node)
     alur.add_node("sapa_node", sapa_node)
     alur.add_node("reset_node", reset_node)
-    alur.add_node("motivasi_node", motivasi_node)                      # Feedback hangat & motivasi
-    alur.add_node("pengelola_jawaban_node", pengelola_jawaban_node)    # Agen 11 - Looping Manager (LLM)
+    alur.add_node("motivasi_node", motivasi_node)
+    alur.add_node("pengelola_jawaban_node", pengelola_jawaban_node)
 
     alur.add_edge(START, "penerima_node")
     alur.add_conditional_edges(
@@ -278,7 +248,6 @@ def buat_graf_chat(checkpointer=None, mode_studio: bool = False):
     alur.add_edge("reset_node", END)
 
     if mode_studio:
-        # Di LangSmith Studio: panah looping SELALU kembali ke penerima_node (tanpa END)
         alur.add_edge("pengelola_jawaban_node", "penerima_node")
         alur.add_edge("motivasi_node", "penerima_node")
         return alur.compile(
@@ -286,7 +255,6 @@ def buat_graf_chat(checkpointer=None, mode_studio: bool = False):
             interrupt_after=["pengelola_jawaban_node", "motivasi_node"],
         )
 
-    # Di Web App (web_app.py): tiap 1 request selesai lalu siap menerima giliran chat berikutnya
     alur.add_edge("pengelola_jawaban_node", END)
     alur.add_edge("motivasi_node", END)
 
