@@ -4,27 +4,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>GlucoAgent — Asisten Skrining & Edukasi Diabetes</title>
+  <title>GlucoAgent — AI Diabetes Guardian</title>
   <style>
     :root {
-      --biru: #2563EB;
-      --biru-gelap: #1D4ED8;
-      --biru-muda: #EFF6FF;
-      --tinta: #0F172A;
-      --abu: #64748B;
-      --latar: #F1F5F9;
-      --kartu: #FFFFFF;
-      --garis: #E2E8F0;
-      --hijau: #166534;
-      --hijau-bg: #DCFCE7;
-      --kuning: #92400E;
-      --kuning-bg: #FEF3C7;
-      --merah: #991B1B;
-      --merah-bg: #FEE2E2;
+      /* Tema Modern Dark Glassmorphism / iOS 27 Liquid Glass Vibe */
+      --bg-deep: #070614;
+      --bg-card: rgba(20, 18, 42, 0.58);
+      --bg-card-strong: rgba(24, 21, 52, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-highlight: rgba(125, 211, 252, 0.35);
+
+      --accent-cyan: #38BDF8;
+      --accent-purple: #8B5CF6;
+      --accent-gold: #FBBF24;
+      --gradient-brand: linear-gradient(135deg, #38BDF8 0%, #8B5CF6 55%, #C084FC 100%);
+      --gradient-user: linear-gradient(135deg, #7C3AED 0%, #4F46E5 100%);
+
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+
+      --hijau: #4ADE80;
+      --hijau-bg: rgba(34, 197, 94, 0.16);
+      --kuning: #FBBF24;
+      --kuning-bg: rgba(245, 158, 11, 0.18);
+      --merah: #F87171;
+      --merah-bg: rgba(239, 68, 68, 0.18);
     }
 
     * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html,
@@ -34,32 +43,241 @@
       width: 100%;
       height: 100vh;
       height: 100dvh;
-      /* Responsif penuh untuk layar HP/tablet/desktop */
       overflow: hidden;
+      font-family: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-main);
     }
 
-    body {
-      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: var(--latar);
-      color: var(--tinta);
+    /* ========== LATAR BELAKANG ORB GRAVITASI (iOS 27 LIQUID GLASS) ========== */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: radial-gradient(circle at 20% 20%, #1E1B4B 0%, #070614 60%);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.42;
+      animation: floatOrb 16s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: min(55vw, 480px);
+      height: min(55vw, 480px);
+      background: #6D28D9;
+      top: -10%;
+      left: -10%;
+    }
+
+    .orb-2 {
+      width: min(50vw, 420px);
+      height: min(50vw, 420px);
+      background: #0284C7;
+      bottom: -10%;
+      right: -10%;
+      animation-delay: -5s;
+    }
+
+    .orb-3 {
+      width: min(38vw, 320px);
+      height: min(38vw, 320px);
+      background: #D946EF;
+      top: 40%;
+      left: 45%;
+      opacity: 0.22;
+      animation-delay: -9s;
+    }
+
+    @keyframes floatOrb {
+      0% {
+        transform: translate(0, 0) scale(1);
+      }
+
+      50% {
+        transform: translate(40px, -30px) scale(1.12);
+      }
+
+      100% {
+        transform: translate(-25px, 35px) scale(0.95);
+      }
+    }
+
+    /* ========== 1. LAYAR OPENING (SPLASH SCREEN DENGAN GIF & GAMBAR) ========== */
+    #openingScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
       display: flex;
       flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(20px, 5vw, 48px);
+      background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.16), rgba(7, 6, 20, 0.96) 68%);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* HEADER FULL WIDTH */
+    #openingScreen.hide {
+      opacity: 0;
+      transform: scale(1.08);
+      pointer-events: none;
+    }
+
+    .opening-card {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: clamp(20px, 4vw, 32px);
+      border-radius: 32px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      animation: gravityFloat 4.2s ease-in-out infinite;
+    }
+
+    .opening-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.24);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      font-size: 12px;
+      font-weight: 600;
+      color: #E9D5FF;
+      letter-spacing: 0.03em;
+      margin-bottom: 14px;
+    }
+
+    .opening-media {
+      position: relative;
+      width: min(72vw, 290px);
+      aspect-ratio: 9 / 12;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      box-shadow: 0 20px 45px rgba(56, 189, 248, 0.22);
+      background: #0F172A;
+    }
+
+    .opening-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .opening-title {
+      margin: 18px 0 6px;
+      font-size: clamp(22px, 5vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: var(--gradient-brand);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .opening-sub {
+      margin: 0 0 20px;
+      font-size: clamp(13px, 3vw, 14.5px);
+      color: #CBD5E1;
+      line-height: 1.5;
+    }
+
+    .btn-mulai {
+      width: 100%;
+      padding: 15px 24px;
+      border: 0;
+      border-radius: 999px;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.35);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+    }
+
+    .btn-mulai:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 16px 38px rgba(56, 189, 248, 0.5);
+    }
+
+    .btn-mulai:active {
+      transform: scale(0.97);
+    }
+
+    @keyframes gravityFloat {
+
+      0%,
+      100% {
+        transform: translateY(0px);
+      }
+
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    /* ========== 2. SHELL UTAMA CHATBOT (FLEXIBLE HP / TAB / IPAD / PC) ========== */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .chat-frame {
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: rgba(11, 10, 26, 0.45);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+
+    @media (min-width: 900px) {
+      .app-shell {
+        padding: 18px 24px;
+      }
+
+      .chat-frame {
+        border-radius: 30px;
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        overflow: hidden;
+      }
+    }
+
+    /* HEADER GLASS */
     header {
       flex-shrink: 0;
       z-index: 20;
-      width: 100%;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--garis);
-      padding: 12px clamp(14px, 3vw, 32px);
+      background: rgba(15, 13, 35, 0.65);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 12px clamp(14px, 3vw, 28px);
     }
 
     .header-in {
-      width: 100%;
-      max-width: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -73,21 +291,23 @@
     }
 
     .logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #2563EB, #0EA5E9);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 18px;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
       flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
     header h1 {
-      font-size: clamp(15px, 2vw, 18px);
+      font-size: clamp(15.5px, 2vw, 18px);
       margin: 0;
       font-weight: 700;
       letter-spacing: -0.01em;
@@ -95,8 +315,8 @@
 
     header p {
       margin: 2px 0 0;
-      font-size: clamp(11.5px, 1.5vw, 13px);
-      color: var(--abu);
+      font-size: clamp(11.5px, 1.5vw, 12.5px);
+      color: var(--text-muted);
       display: flex;
       align-items: center;
       gap: 6px;
@@ -108,113 +328,129 @@
       border-radius: 50%;
       background: #94A3B8;
       display: inline-block;
-      flex-shrink: 0;
+      box-shadow: 0 0 10px currentColor;
     }
 
     .btn-reset {
-      border: 1px solid var(--garis);
-      background: #fff;
-      color: var(--tinta);
-      border-radius: 10px;
-      padding: 7px 12px;
-      font-size: 13px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: 0.15s;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .btn-reset:hover {
-      border-color: var(--biru);
-      color: var(--biru);
-      background: var(--biru-muda);
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
     }
 
-    /* AREA PERTANYAAN CEPAT — TETAP DIAM & FULL WIDTH */
+    /* PANEL SAMBUTAN & QUICK REPLY ATAS */
     .sticky-welcome {
       flex-shrink: 0;
-      z-index: 15;
-      width: 100%;
-      background: var(--latar);
-      border-bottom: 1px solid var(--garis);
-      padding: 10px clamp(14px, 3vw, 32px);
+      padding: 10px clamp(14px, 3vw, 28px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(15, 13, 35, 0.32);
     }
 
     .welcome-card {
-      width: 100%;
-      max-width: none;
-      background: var(--kartu);
-      border: 1px solid var(--garis);
-      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
       padding: 12px 16px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      border-radius: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .welcome-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      animation: gravityFloat 3.8s ease-in-out infinite;
+    }
+
+    .welcome-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .welcome-text {
+      flex: 1;
+      min-width: 0;
     }
 
     .welcome-card h2 {
-      margin: 0 0 3px;
-      font-size: clamp(14px, 1.8vw, 15.5px);
+      margin: 0 0 2px;
+      font-size: clamp(13.5px, 1.8vw, 15.5px);
+      font-weight: 700;
     }
 
     .welcome-card p {
-      margin: 0 0 9px;
-      font-size: clamp(12px, 1.5vw, 13.5px);
-      color: var(--abu);
-      line-height: 1.45;
+      margin: 0 0 8px;
+      font-size: clamp(11.5px, 1.4vw, 13px);
+      color: var(--text-muted);
+      line-height: 1.4;
     }
 
     .saran {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
       gap: 7px;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .saran::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (min-width: 768px) {
+      .saran {
+        flex-wrap: wrap;
+      }
     }
 
     .saran button,
     .saran-dinamis button {
-      border: 1px solid var(--garis);
-      background: #fff;
-      color: var(--tinta);
+      flex-shrink: 0;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
       border-radius: 999px;
-      padding: 6px 13px;
+      padding: 7px 14px;
       cursor: pointer;
       font-size: clamp(12px, 1.4vw, 13px);
       font-weight: 500;
-      transition: all 0.15s ease;
+      backdrop-filter: blur(10px);
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .saran button:hover,
     .saran-dinamis button:hover {
-      border-color: var(--biru);
-      color: var(--biru);
-      background: var(--biru-muda);
-      transform: translateY(-1px);
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.22);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(56, 189, 248, 0.22);
     }
 
-    .saran-dinamis {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-top: 8px;
-      margin-left: 40px;
-    }
-
-    .saran-dinamis button.btn-selesai {
-      border-color: #BBF7D0;
-      background: #F0FDF4;
-      color: var(--hijau);
-    }
-
-    /* AREA CHAT — FULL WIDTH & BISA DI-SCROLL */
+    /* AREA CHAT */
     main {
       flex: 1;
       overflow-y: auto;
-      width: 100%;
-      padding: 16px clamp(14px, 3vw, 32px) 24px;
+      padding: 16px clamp(14px, 3vw, 28px) 24px;
       scroll-behavior: smooth;
-    }
-
-    .chat-in {
-      width: 100%;
-      max-width: none;
     }
 
     .pesan {
@@ -222,7 +458,7 @@
       gap: 10px;
       margin: 14px 0;
       align-items: flex-end;
-      animation: fadeIn 0.2s ease;
+      animation: springPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .pesan.user {
@@ -230,75 +466,100 @@
     }
 
     .avatar {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #2563EB, #0EA5E9);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 700;
-      display: grid;
-      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.55);
       flex-shrink: 0;
+      background: #0F172A;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
     .gelembung {
-      max-width: min(80%, 980px);
-      padding: 12px 16px;
-      border-radius: 16px;
-      line-height: 1.55;
+      max-width: min(84%, 820px);
+      padding: 13px 17px;
+      border-radius: 22px;
+      line-height: 1.6;
       white-space: pre-wrap;
       font-size: clamp(13.5px, 1.5vw, 15px);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
     }
 
     .bot .gelembung {
-      background: var(--kartu);
-      border: 1px solid var(--garis);
-      border-bottom-left-radius: 4px;
+      background: var(--bg-card-strong);
+      border: 1px solid var(--glass-border);
+      border-bottom-left-radius: 6px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
     }
 
     .user .gelembung {
-      background: var(--tinta);
-      color: #fff;
-      border-bottom-right-radius: 4px;
+      background: var(--gradient-user);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-bottom-right-radius: 6px;
     }
 
+    .saran-dinamis {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      margin-left: 44px;
+    }
+
+    .saran-dinamis button.btn-selesai {
+      border-color: rgba(74, 222, 128, 0.5);
+      background: rgba(34, 197, 94, 0.16);
+      color: #BBF7D0;
+    }
+
+    /* BADGE RISIKO */
     .label {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       margin-bottom: 8px;
-      padding: 3px 10px;
+      padding: 4px 12px;
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.03em;
     }
 
     .TINGGI {
       background: var(--merah-bg);
       color: var(--merah);
+      border: 1px solid rgba(248, 113, 113, 0.45);
     }
 
     .SEDANG {
       background: var(--kuning-bg);
       color: var(--kuning);
+      border: 1px solid rgba(251, 191, 36, 0.45);
     }
 
     .RENDAH {
       background: var(--hijau-bg);
       color: var(--hijau);
+      border: 1px solid rgba(74, 222, 128, 0.45);
     }
 
     .TINJAUAN {
-      background: #E2E8F0;
-      color: #334155;
+      background: rgba(148, 163, 184, 0.2);
+      color: #E2E8F0;
     }
 
+    /* TYPING ANIMATION */
     .typing {
       display: inline-flex;
-      gap: 4px;
+      gap: 5px;
       padding: 4px 2px;
     }
 
@@ -306,7 +567,7 @@
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #94A3B8;
+      background: var(--accent-cyan);
       animation: bounce 1.2s infinite ease-in-out;
     }
 
@@ -318,71 +579,90 @@
       animation-delay: 0.3s;
     }
 
-    /* FORM INPUT — TETAP DIAM & FULL WIDTH */
+    /* INPUT FLOATING BAR (iOS 27 STYLE) */
     form {
       flex-shrink: 0;
-      width: 100%;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
-      border-top: 1px solid var(--garis);
-      padding: 12px clamp(14px, 3vw, 32px) calc(12px + env(safe-area-inset-bottom));
+      padding: 10px clamp(14px, 3vw, 28px) calc(12px + env(safe-area-inset-bottom));
+      background: rgba(11, 10, 26, 0.55);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .baris {
-      width: 100%;
-      max-width: none;
       display: flex;
       gap: 10px;
-      align-items: flex-end;
+      align-items: center;
+      padding: 6px 6px 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .baris:focus-within {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
     }
 
     textarea {
       flex: 1;
       resize: none;
-      height: 50px;
-      max-height: 120px;
-      padding: 13px 14px;
-      border: 1px solid var(--garis);
-      border-radius: 14px;
+      height: 40px;
+      max-height: 110px;
+      padding: 10px 4px;
+      border: 0;
+      background: transparent;
+      color: var(--text-main);
       font: inherit;
       font-size: clamp(13.5px, 1.5vw, 14.5px);
       outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
     }
 
-    textarea:focus {
-      border-color: var(--biru);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    textarea::placeholder {
+      color: #94A3B8;
     }
 
     button.kirim {
-      background: var(--biru);
-      color: #fff;
+      width: 42px;
+      height: 42px;
       border: 0;
-      border-radius: 14px;
-      height: 50px;
-      padding: 0 clamp(16px, 2.5vw, 26px);
-      font-weight: 600;
-      font-size: 14px;
+      border-radius: 50%;
+      background: var(--gradient-brand);
+      color: #fff;
+      font-weight: 700;
+      font-size: 16px;
       cursor: pointer;
+      display: grid;
+      place-items: center;
       flex-shrink: 0;
-      transition: background 0.15s;
+      box-shadow: 0 6px 18px rgba(139, 92, 246, 0.45);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     button.kirim:hover {
-      background: var(--biru-gelap);
+      transform: scale(1.08);
     }
 
     .kecil {
-      width: 100%;
-      margin: 6px 0 0;
-      font-size: 11.5px;
-      color: var(--abu);
+      margin: 7px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
       text-align: center;
     }
 
-    /* Penyesuaian khusus layar HP */
+    /* KHUSUS HP */
     @media (max-width: 640px) {
+      .welcome-thumb {
+        width: 46px;
+        height: 46px;
+      }
+
+      .welcome-card p {
+        display: none;
+      }
+
       .gelembung {
         max-width: 88%;
       }
@@ -390,23 +670,17 @@
       .saran-dinamis {
         margin-left: 0;
       }
-
-      .sticky-welcome .welcome-card p {
-        display: none;
-      }
-
-      /* Hemat ruang di layar kecil */
     }
 
-    @keyframes fadeIn {
+    @keyframes springPop {
       from {
         opacity: 0;
-        transform: translateY(4px);
+        transform: translateY(12px) scale(0.96);
       }
 
       to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateY(0) scale(1);
       }
     }
 
@@ -415,12 +689,12 @@
       0%,
       80%,
       100% {
-        transform: scale(0.7);
-        opacity: 0.5;
+        transform: scale(0.65);
+        opacity: 0.45;
       }
 
       40% {
-        transform: scale(1);
+        transform: scale(1.05);
         opacity: 1;
       }
     }
@@ -428,60 +702,98 @@
 </head>
 
 <body>
-  <header>
-    <div class="header-in">
-      <div class="brand">
-        <div class="logo">G</div>
-        <div>
-          <h1>GlucoAgent</h1>
-          <p><span class="dot-status" id="dotllm"></span><span id="statusllm">memeriksa koneksi AI…</span></p>
-        </div>
-      </div>
-      <button class="btn-reset" id="btnReset" type="button">↻ Sesi Baru</button>
-    </div>
-  </header>
+  <!-- Latar belakang orb bercahaya -->
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
 
-  <section class="sticky-welcome">
-    <div class="welcome-card">
-      <h2>Halo! Ada yang bisa GlucoAgent bantu hari ini?</h2>
-      <p>Saya akan menemani diskusi skrining risiko dan edukasi diabetes secara bertahap sampai Anda mendapatkan jawaban
-        yang paling sesuai.</p>
-      <div class="saran">
-        <button data-isi="Halo">👋 Mulai</button>
-        <button
-          data-isi="Saya perempuan usia 45 tahun, gula darah 160, berat 72 kg tinggi 158 cm, tensi 130/85, pernah hamil 3 kali, ibu saya diabetes">📋
-          Contoh skrining</button>
-        <button data-isi="Apa itu HbA1c?">Apa itu HbA1c?</button>
-        <button data-isi="Apa saja gejala diabetes?">Gejala diabetes</button>
-        <button data-isi="Bagaimana cara mencegah diabetes?">Cara mencegah</button>
+  <!-- 1. LAYAR OPENING (GIF + GAMBAR) -->
+  <section id="openingScreen">
+    <div class="opening-card">
+      <div class="opening-pill">✨ AI Diabetes Guardian</div>
+      <div class="opening-media">
+        <img src="/static/Gemini_Generated_Gif_e37fcf8220847ab5.gif"
+          onerror="this.src='/static/Gemini_Generated_Image_3cdfc3c2fc532537.jpeg'" alt="GlucoAgent Opening Animation">
       </div>
+      <h2 class="opening-title">GlucoAgent AI</h2>
+      <p class="opening-sub">Asisten skrining risiko dan edukasi diabetes interaktif yang selalu siap menemani Anda.</p>
+      <button class="btn-mulai" id="btnMulaiApp" type="button">Mulai Konsultasi</button>
     </div>
   </section>
 
-  <main id="chat">
-    <div class="chat-in" id="chatIn"></div>
-  </main>
+  <!-- 2. LAMAN UTAMA CHATBOT -->
+  <div class="app-shell">
+    <div class="chat-frame">
+      <header>
+        <div class="header-in">
+          <div class="brand">
+            <div class="logo">
+              <img src="/static/Gemini_Generated_Image_3cdfc3c2fc532537.jpeg" alt="GlucoAgent">
+            </div>
+            <div>
+              <h1>GlucoAgent</h1>
+              <p><span class="dot-status" id="dotllm"></span><span id="statusllm">memeriksa koneksi AI…</span></p>
+            </div>
+          </div>
+          <button class="btn-reset" id="btnReset" type="button">↻ Sesi Baru</button>
+        </div>
+      </header>
 
-  <form id="form">
-    <div class="baris">
-      <textarea id="masukan"
-        placeholder="Tulis pesan atau keluhan Anda… (Enter untuk kirim, Shift+Enter baris baru)"></textarea>
-      <button class="kirim" type="submit">Kirim</button>
+      <section class="sticky-welcome">
+        <div class="welcome-card">
+          <div class="welcome-thumb">
+            <img src="/static/Gemini_Generated_Image_3cdfc3c2fc532537.jpeg" alt="GlucoAgent Mascot">
+          </div>
+          <div class="welcome-text">
+            <h2>Halo! Ada yang bisa GlucoAgent bantu?</h2>
+            <p>Pilih topik cepat di bawah atau ketik langsung keluhan serta data skrining Anda.</p>
+            <div class="saran">
+              <button data-isi="Halo">👋 Mulai</button>
+              <button
+                data-isi="Saya perempuan usia 45 tahun, gula darah 160, berat 72 kg tinggi 158 cm, tensi 130/85, pernah hamil 3 kali, ibu saya diabetes">📋
+                Contoh skrining</button>
+              <button data-isi="Apa itu HbA1c?">Apa itu HbA1c?</button>
+              <button data-isi="Apa saja gejala diabetes?">Gejala diabetes</button>
+              <button data-isi="Bagaimana cara mencegah diabetes?">Cara mencegah</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main id="chat">
+        <div class="chat-in" id="chatIn"></div>
+      </main>
+
+      <form id="form">
+        <div class="baris">
+          <textarea id="masukan" placeholder="Tulis pesan atau keluhan Anda…"></textarea>
+          <button class="kirim" type="submit" aria-label="Kirim">➤</button>
+        </div>
+        <p class="kecil">Hasil GlucoAgent adalah skrining awal untuk edukasi, bukan diagnosis medis resmi.</p>
+      </form>
     </div>
-    <p class="kecil">Hasil GlucoAgent adalah skrining awal untuk edukasi, bukan diagnosis medis resmi.</p>
-  </form>
+  </div>
 
   <script>
     let sesi = null;
     const chat = document.getElementById('chat');
     const chatIn = document.getElementById('chatIn');
     const masukan = document.getElementById('masukan');
+    const openingScreen = document.getElementById('openingScreen');
+
+    // Tombol masuk dari Opening ke Chatbot
+    document.getElementById('btnMulaiApp').addEventListener('click', () => {
+      openingScreen.classList.add('hide');
+      setTimeout(() => { openingScreen.style.display = 'none'; }, 650);
+    });
 
     fetch('/api/status').then(r => r.json()).then(d => {
       const el = document.getElementById('statusllm');
       const dot = document.getElementById('dotllm');
       el.textContent = d.llm_aktif ? 'AI (LLM) aktif · Mode diskusi berlanjut' : 'Mode cadangan: API LLM belum diisi di .env';
-      dot.style.background = d.llm_aktif ? '#16A34A' : '#DC2626';
+      dot.style.background = d.llm_aktif ? '#4ADE80' : '#F87171';
     }).catch(() => { });
 
     function scrollKeBawah() {
@@ -499,7 +811,7 @@
       if (siapa === 'bot') {
         const av = document.createElement('div');
         av.className = 'avatar';
-        av.textContent = 'G';
+        av.innerHTML = '<img src="/static/Gemini_Generated_Image_3cdfc3c2fc532537.jpeg" alt="G">';
         p.appendChild(av);
       }
 
@@ -541,7 +853,7 @@
     function tambahTyping() {
       const p = document.createElement('div');
       p.className = 'pesan bot';
-      p.innerHTML = '<div class="avatar">G</div><div class="gelembung"><div class="typing"><span></span><span></span><span></span></div></div>';
+      p.innerHTML = '<div class="avatar"><img src="/static/Gemini_Generated_Image_3cdfc3c2fc532537.jpeg" alt="G"></div><div class="gelembung"><div class="typing"><span></span><span></span><span></span></div></div>';
       chatIn.appendChild(p);
       scrollKeBawah();
       return p;
